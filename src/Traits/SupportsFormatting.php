@@ -23,7 +23,7 @@ trait SupportsFormatting
     const string COLOR_BRIGHT_WHITE = 'bright-white';
     const string COLOR_VIOLET = '#6C7280';
 
-    public function format(string $text, string $color = null, string $background = null, bool $bold = false): string
+    public function format(string $text, ?string $color = null, ?string $background = null, bool $bold = false): string
     {
         if ($text && ($color || $background || $bold)) {
             $params = collect([

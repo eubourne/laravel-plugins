@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.4.0
+
+### Added
+* Laravel 13 compatibility, verified with PHP 8.6. The minimum PHP version remains 8.3.
+* Integration tests for plugin discovery, service providers, routes, translations, and Artisan commands. Run them with `composer test`.
+
+### Fixed
+* Updated nullable parameter declarations for compatibility with newer PHP versions.
+* Prevented a PHP deprecation when a plugin group has no scan path.
+
 ## v1.3.1
 
 ### Fixed

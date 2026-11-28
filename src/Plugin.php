@@ -76,7 +76,7 @@ class Plugin
         return $class->getNamespaceName();
     }
 
-    public function getPath(string|array $path = null): string
+    public function getPath(string|array|null $path = null): string
     {
         $class = new \ReflectionClass(get_called_class());
         $pluginPath = pathinfo($class->getFileName(), PATHINFO_DIRNAME);

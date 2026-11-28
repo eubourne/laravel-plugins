@@ -47,7 +47,7 @@ interface PluginManager
      * @param string|null $fullKey
      * @return array
      */
-    public function getPluginData(string $fullKey = null): array;
+    public function getPluginData(?string $fullKey = null): array;
 
     /**
      * Return a list of discovered plugin keys.

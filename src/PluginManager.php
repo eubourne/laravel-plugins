@@ -170,7 +170,7 @@ class PluginManager implements PluginManagerContract
      * @param string|null $fullKey
      * @return array
      */
-    public function getPluginData(string $fullKey = null): array
+    public function getPluginData(?string $fullKey = null): array
     {
         // Get the list of all discovered plugins
         $plugins = $this->getCachedPluginData() ??

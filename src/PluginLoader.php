@@ -28,7 +28,7 @@ class PluginLoader implements PluginLoaderContract
 
         $plugins = collect();
 
-        if (is_dir($path)) {
+        if ($path !== null && is_dir($path)) {
             $iterator = Finder::create()
                 ->files()
                 ->name('*' . $this->getSuffix() . '.php')
