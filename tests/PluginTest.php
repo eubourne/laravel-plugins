@@ -5,6 +5,7 @@ namespace EuBourne\LaravelPlugins\Tests;
 use EuBourne\LaravelPlugins\Contracts\PluginManager;
 use EuBourne\LaravelPlugins\PluginLoader;
 use EuBourne\LaravelPlugins\PluginServiceProvider;
+use Illuminate\Foundation\Support\Providers\EventServiceProvider;
 use Illuminate\Support\Facades\Route;
 use InvalidArgumentException;
 use Modules\Catalog\CatalogModule;
@@ -59,6 +60,22 @@ final class PluginTest extends TestCase
         self::assertSame('Catalog', trans('modules.catalog::messages.title', [], 'en'));
     }
 
+    public function testItKeepsEventDiscoveryPathsFlatAcrossRepeatedRegistrations(): void
+    {
+        $listeners = realpath(__DIR__ . '/Fixtures/modules/Catalog/Listeners');
+        $manager = $this->app->make(PluginManager::class);
+
+        EventServiceProvider::setEventDiscoveryPaths(['/app/Listeners']);
+
+        // Every test boots a new application in the same process, and each
+        // boot registers the plugin listeners again.
+        for ($boot = 0; $boot < 50; $boot++) {
+            $manager->registerListeners();
+        }
+
+        self::assertSame(['/app/Listeners', $listeners], $this->eventDiscoveryPaths());
+    }
+
     public function testArtisanCanListCacheAndClearPlugins(): void
     {
         $manager = $this->app->make(PluginManager::class);
@@ -72,5 +89,19 @@ final class PluginTest extends TestCase
 
         $this->artisan('plugin:clear')->assertSuccessful();
         self::assertFalse($manager->pluginsAreCached());
+    }
+
+    /**
+     * Read the event discovery paths Laravel keeps in a protected static property.
+     *
+     * @return mixed
+     */
+    private function eventDiscoveryPaths(): mixed
+    {
+        return \Closure::bind(
+            static fn() => EventServiceProvider::$eventDiscoveryPaths,
+            null,
+            EventServiceProvider::class
+        )();
     }
 }

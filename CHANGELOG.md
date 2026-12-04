@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.4.1
+
+### Fixed
+* Plugin listener paths are now stored as a plain array. Before, each application boot wrapped Laravel's event discovery paths in another lazy collection, so long test runs that boot the app once per test eventually failed with a stack overflow.
+
 ## v1.4.0
 
 ### Added

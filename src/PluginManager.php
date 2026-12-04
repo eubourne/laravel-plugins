@@ -12,7 +12,6 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Str;
 use Psr\SimpleCache\InvalidArgumentException;
 
 class PluginManager implements PluginManagerContract
@@ -49,32 +48,56 @@ class PluginManager implements PluginManagerContract
         return $this;
     }
 
+    /**
+     * Register plugin listener directories for Laravel event discovery.
+     *
+     * The paths are merged with the ones already configured and stored as a
+     * plain array. Laravel's addEventDiscoveryPaths() wraps the stored paths
+     * in another lazy collection on every call, and the property is static, so
+     * calling it on each application boot (as tests do, once per test) nests
+     * the collections deeper until reading them overflows the stack.
+     *
+     * @return $this
+     */
     public function registerListeners(): self
     {
-        collect($this->getPluginData())
+        $paths = collect($this->getPluginData())
             ->pluck('listeners')
-            ->each(function (array|null $listeners) {
-                if (is_array($listeners) && count($listeners)) {
-                    // The addDiscoveryPaths method adds the paths to an internal protected property.
-                    // By default, this property is null and when we are trying to add paths to it,
-                    // the underlying array_merge throws an error because its argument #1 is null.
-                    // Laravel does not provide a way to get the value of that property from outside
-                    // the EventServiceProvider class, so we have to use a hack to add paths without
-                    // knowing if the internal array was initialized.
+            ->filter(fn(mixed $listeners) => is_array($listeners))
+            ->flatten()
+            ->filter()
+            ->values()
+            ->all();
 
-                    try {
-                        AppEventServiceProvider::addEventDiscoveryPaths($listeners);
-                    } catch (\TypeError $e) {
-                        if (Str::contains($e->getMessage(), 'array_merge():')) {
-                            AppEventServiceProvider::setEventDiscoveryPaths($listeners);
-                        } else {
-                            throw $e;
-                        }
-                    }
-                }
-            });
+        if (count($paths)) {
+            AppEventServiceProvider::setEventDiscoveryPaths(
+                array_values(array_unique([...$this->getEventDiscoveryPaths(), ...$paths]))
+            );
+        }
 
         return $this;
+    }
+
+    /**
+     * Get the event discovery paths configured so far, as a plain array.
+     *
+     * Laravel keeps them in a protected static property without a getter, so
+     * the property is read through a closure bound to the provider's scope.
+     * The property is null until a path is set, and may be any iterable.
+     *
+     * @return string[]
+     */
+    protected function getEventDiscoveryPaths(): array
+    {
+        $paths = \Closure::bind(
+            static fn() => AppEventServiceProvider::$eventDiscoveryPaths,
+            null,
+            AppEventServiceProvider::class
+        )();
+
+        return is_iterable($paths)
+            ? array_values(collect($paths)->all())
+            : [];
     }
 
     /**
